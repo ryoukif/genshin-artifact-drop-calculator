@@ -1,85 +1,61 @@
 # Genshin Artifact Drop Calculator
 
-A **PyQt5-based GUI tool** for calculating artifact drop probabilities and expected runs in **Genshin Impact**.  
-Determine how many runs you need for your desired artifact piece, main stat, and substats.
+Plan a 5★ artifact farm in a max-level Domain of Blessing. The calculator uses weighted stat draws and shows both the chance per artifact and the chance per 20-Resin run.
 
----
+**[Download the Windows app](https://github.com/ryoukif/genshin-artifact-drop-calculator/releases/latest/download/ArtifactDropCalculator.exe)** · [Release notes](https://github.com/ryoukif/genshin-artifact-drop-calculator/releases/latest) · [Model and sources](docs/TECHNICAL_REFERENCE.md)
 
-## Features
-- Select **Artifact Set**, **Piece**, and **Main Stat**
-- Flexible **Substat requirements**:
-  - Any substats
-  - Minimum number of specific substats (1 to N)
-- Calculates:
-  - **Probability of drop**
-  - **Expected runs**
-- **Detailed breakdown** of calculation steps
-- **Dark Mode / Light Mode toggle**
+## Use the calculator
 
----
+On Windows, run the downloaded **`ArtifactDropCalculator.exe`**. The standalone app includes Python and the technical reference. You can also [run from source](#run-from-source).
 
-## Screenshots
-### Light Mode
-![Light Mode](screenshots/app_light_mode.png)
+1. Choose one set or either of the two, the piece and its main stat.
+2. Select the starting count. **Any** accepts both three and four active substats at +0. Click any substats you require. All selected stats must be present. Click again to deselect.
+3. Set **Planned runs** and **Resin per day**. The results update immediately.
 
-### Dark Mode
-![Dark Mode](screenshots/app_dark_mode.png)
+**Average until the first match** estimates the long-run mean cost of farming until you succeed. **Your farming plan** estimates the cost of completing the chosen number of runs and the probability of at least one match. Days are fractional days of the allocated Resin budget.
 
-*(no screenshots yet...)*
+For an Elemental Mastery goblet of one specific set, 100 runs cost 2,000 Resin and give about a 23.4% chance of at least one match. The average wait is about 376 runs. Neither number guarantees a drop.
 
----
+![Elemental Mastery goblet, 100-run plan](screenshots/app_light_mode.png)
 
-## Installation (Python Version)
-### 1. Clone the repository
-```bash
-git clone https://github.com/ryoukif/genshin-artifact-drop-calculator.git
-cd genshin-artifact-drop-calculator
-```
+![Four starting substats including both CRIT stats on a Pyro goblet](screenshots/app_dark_mode.png)
 
-### 2. Install dependencies
-```bash
-pip install -r requirements.txt
-```
+## Model and sources
 
-`requirements.txt` contains:
-```
-PyQt5
-```
+Open **Model & sources** in the application or read the [technical reference](docs/TECHNICAL_REFERENCE.md) for rate tables, assumptions, derivations, worked examples and external references. The bundled reference is available offline. Following source links requires a connection.
 
-### 3. Run the app
-```bash
+- [Probability model and farming calculations](drop_model.py) — standard library only.
+- [PyQt5 interface](artifact_drop_calculator.py) — selection constraints, live results and reference viewer.
+- [Model tests](tests/test_drop_model.py) and [Qt tests](tests/test_ui.py) — exact ordered-draw comparisons, boundary conditions and interaction checks.
+
+## Run from source
+
+Use Python 3.8+ with PyQt5 5.15. Run these commands in the repository directory.
+
+```powershell
+python -m pip install -r requirements.txt
 python artifact_drop_calculator.py
 ```
 
----
+## Verification
 
-## Download Pre-Built EXE (Windows)
-If you don't want to install Python, download the **standalone EXE** from the latest release:
+```powershell
+python -m unittest discover -s tests -v
+python artifact_drop_calculator.py --self-test
+```
 
-[**Download Latest Release**](https://github.com/ryoukif/genshin-artifact-drop-calculator/releases/latest)
+The self-test loads the UI offscreen, checks the Elemental Mastery example and verifies access to the bundled reference. Exit code 0 indicates success.
 
-The EXE was created with **PyInstaller** (`--onefile` mode) and runs without any additional installation.
+## Build a standalone Windows executable
 
----
+The Windows build uses Python 3.14 and PyInstaller 6.18. Run the following in PowerShell.
 
+```powershell
+python -m pip install "pyinstaller==6.18.0"
+python -m PyInstaller --onefile --windowed --name GenshinArtifactCalculator --icon icon.ico --add-data "docs/TECHNICAL_REFERENCE.md:docs" --add-data "icon.ico:." --add-data "LICENSE:." --log-level WARN artifact_drop_calculator.py
+Copy-Item -LiteralPath .\dist\GenshinArtifactCalculator.exe -Destination .\dist\ArtifactDropCalculator.exe
+$check = Start-Process -FilePath .\dist\ArtifactDropCalculator.exe -ArgumentList '--self-test' -WindowStyle Hidden -Wait -PassThru
+if ($check.ExitCode -ne 0) { throw "Calculator self-test failed" }
+```
 
-## Future Features
-- Export calculation details to TXT
-- Copy-to-clipboard button for sharing builds
-- Optional graphical probability chart
-
----
-
-## Requirements
-- Python **3.8+**
-- PyQt5
-
----
-
-## License
-MIT License – feel free to use and modify.
-
----
-
-## Contributing
-Pull requests are welcome! If you find issues, please open an [issue](https://github.com/ryoukif/genshin-artifact-drop-calculator/issues).
+The build includes the icon, technical reference and [MIT project license](LICENSE).
